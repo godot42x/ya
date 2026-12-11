@@ -1,4 +1,5 @@
 #include "Core/Scripting/ScriptApiRegistry.h"
+#include "Core/Scripting/ScriptBindings.h"
 
 #include "App/Control/GuiEventDriver.h"
 #include "Core/FName.h"
@@ -1125,6 +1126,30 @@ void registerCoreScriptApis(ScriptApiRegistry& registry)
                 out["frames"] = frames;
             }
             return out;
+        });
+
+    // The script API surface as data: the Lua stub generator reads this. It is the same registry
+    // the Lua and JS frontends project, so a stub can never drift from the binding it documents.
+    registry.registerFunction(
+        "script.apiList",
+        "Lists the script module functions: [{module, name, params, types, summary}].",
+        Json::object(),
+        [](const Json&) -> Json {
+            Json functions = Json::array();
+            script::forEachModuleFunction([&](const script::ScriptModuleFunction& entry) {
+                Json types = Json::array();
+                for (const type_index_t type : entry.argumentTypes) {
+                    types.push_back(script::typeLabel(type));
+                }
+                functions.push_back(Json{
+                    {"module", entry.module},
+                    {"name", entry.name},
+                    {"params", entry.doc.params},
+                    {"types", types},
+                    {"summary", entry.doc.summary},
+                });
+            });
+            return functions;
         });
 }
 

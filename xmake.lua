@@ -12,6 +12,15 @@ option("ya_profile")
     set_description("Product profile: engine (full 3D) or gui (lightweight 2D)")
 option_end()
 
+-- Script API documentation (summaries + parameter names) is tooling data: the Lua stub generator
+-- and the editor's API browser read it, a shipped game does not. It stays on for local/dev builds
+-- (what the stub refresh runs against) and can be compiled out for a distribution build.
+option("ya_script_doc")
+    set_default(true)
+    set_showmenu(true)
+    set_description("Keep script API documentation (summaries/param names) in the build")
+option_end()
+
 -- Module linkage: how module targets are built.
 --   shared:   every module is its own shared library (DLL/dylib)
 --   monolith: modules become static and are linked into each product exe
@@ -269,6 +278,12 @@ if is_mode("profile") or is_mode("debug") then
     add_defines("YA_PROFILING_CONDITIONAL")
 else
     add_defines("YA_PROFILING_DISABLED")
+end
+
+if has_config("ya_script_doc") then
+    add_defines("YA_SCRIPT_DOC_ENABLED=1")
+else
+    add_defines("YA_SCRIPT_DOC_ENABLED=0")
 end
 
 

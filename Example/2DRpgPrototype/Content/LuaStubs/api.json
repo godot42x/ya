@@ -1,0 +1,248 @@
+[
+  {
+    "module": "world",
+    "name": "find",
+    "params": [
+      "name"
+    ],
+    "summary": "Finds an entity by name in the active scene.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "viewSize",
+    "params": [],
+    "summary": "Size of the presentation view in pixels.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "screenToWorld",
+    "params": [
+      "x",
+      "y"
+    ],
+    "summary": "Presentation pixel to world position.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "worldToScreen",
+    "params": [
+      "x",
+      "y"
+    ],
+    "summary": "World position to presentation pixel.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "loadScene",
+    "params": [
+      "path",
+      "spawnName",
+      "actorName"
+    ],
+    "summary": "Queues a scene switch, optionally landing on a spawn marker.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "save",
+    "params": [
+      "slot"
+    ],
+    "summary": "Writes a save slot.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "load",
+    "params": [
+      "slot"
+    ],
+    "summary": "Reads a save slot.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "saveRestored",
+    "params": [],
+    "summary": "True when the current session was resumed from a save.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "viewAspect",
+    "params": [],
+    "summary": "Presentation view aspect ratio.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "spawnSprite",
+    "params": [
+      "name",
+      "options"
+    ],
+    "summary": "Spawns a sprite entity.",
+    "types": [
+      "any",
+      "FSpriteSpawnOptions"
+    ]
+  },
+  {
+    "module": "world",
+    "name": "spawnText",
+    "params": [
+      "name",
+      "position",
+      "text",
+      "options"
+    ],
+    "summary": "Spawns a world-space text entity.",
+    "types": [
+      "any",
+      "any",
+      "any",
+      "FTextSpawnOptions"
+    ]
+  },
+  {
+    "module": "render",
+    "name": "setLook",
+    "params": [
+      "options"
+    ],
+    "summary": "Changes post-processing look options.",
+    "types": [
+      "FLookOptions"
+    ]
+  },
+  {
+    "module": "audio",
+    "name": "play",
+    "params": [
+      "path",
+      "options"
+    ],
+    "summary": "Plays a one-shot sound.",
+    "types": [
+      "any",
+      "FAudioPlayOptions"
+    ]
+  },
+  {
+    "module": "audio",
+    "name": "music",
+    "params": [
+      "path",
+      "seconds"
+    ],
+    "summary": "Starts (or crossfades) background music.",
+    "types": []
+  },
+  {
+    "module": "audio",
+    "name": "stopMusic",
+    "params": [],
+    "summary": "Stops background music.",
+    "types": []
+  },
+  {
+    "module": "audio",
+    "name": "setBus",
+    "params": [
+      "bus",
+      "volume"
+    ],
+    "summary": "Sets a mixer bus volume.",
+    "types": []
+  },
+  {
+    "module": "audio",
+    "name": "stopAll",
+    "params": [],
+    "summary": "Stops every playing sound.",
+    "types": []
+  },
+  {
+    "module": "particles",
+    "name": "burst",
+    "params": [
+      "entity",
+      "count"
+    ],
+    "summary": "Emits one burst from an emitter entity.",
+    "types": []
+  },
+  {
+    "module": "particles",
+    "name": "setEmitting",
+    "params": [
+      "entity",
+      "emitting"
+    ],
+    "summary": "Turns an emitter entity on or off.",
+    "types": []
+  },
+  {
+    "module": "physics2D",
+    "name": "impulse",
+    "params": [
+      "entity",
+      "x",
+      "y"
+    ],
+    "summary": "Applies an impulse to a body.",
+    "types": []
+  },
+  {
+    "module": "physics2D",
+    "name": "teleport",
+    "params": [
+      "entity",
+      "x",
+      "y"
+    ],
+    "summary": "Moves a body without sweeping.",
+    "types": []
+  },
+  {
+    "module": "physics2D",
+    "name": "velocity",
+    "params": [
+      "entity"
+    ],
+    "summary": "Reads a body's linear velocity.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "destroyEntity",
+    "params": [
+      "entity"
+    ],
+    "summary": "Destroys a sprite entity and its body.",
+    "types": []
+  },
+  {
+    "module": "world",
+    "name": "scriptOf",
+    "params": [
+      "entity",
+      "path"
+    ],
+    "summary": "The behavior script attached to an entity.",
+    "types": []
+  },
+  {
+    "module": "ui",
+    "name": "get",
+    "params": [
+      "entryId"
+    ],
+    "summary": "The script of a mounted UI entry.",
+    "types": []
+  }
+]

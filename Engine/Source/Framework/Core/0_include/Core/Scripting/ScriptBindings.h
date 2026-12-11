@@ -68,11 +68,21 @@ struct ScriptNativeField
 /// A function a module offers scripts as `<module>.<name>(...)`.
 using ScriptFunction = std::function<ScriptValue(ScriptArgs args)>;
 
+/// Author-facing documentation for one module function. The Lua stub generator turns it into editor
+/// annotations, so a wrong name or argument shows up as a squiggle instead of a ScriptError on a
+/// branch a test never runs. Compiled out in distribution builds -- see YA_SCRIPT_DOC.
+struct ScriptDoc
+{
+    std::string              summary;
+    std::vector<std::string> params;
+};
+
 struct ScriptModuleFunction
 {
     std::string               module;
     std::string               name;
     ScriptFunction            fn;
+    ScriptDoc                 doc;
     /// Parallel to the script arguments. 0 means "no expected type". A plain
     /// Lua table is read into a value struct only when that argument's type
     /// carries `FValueStruct`.
@@ -157,6 +167,19 @@ template <typename Receiver, typename... Prefix, typename F>
 /// immediately; a taken name keeps the first registration.
 YA_CORE_API void addMethod(type_index_t type, std::string name, NativeMethod method);
 
+/// Documentation attached to a registration. Off in shipping configurations
+/// (`YA_SCRIPT_DOC_ENABLED=0`): the macro's arguments are discarded before compilation, so the
+/// summary and parameter-name strings never reach the object file.
+#ifndef YA_SCRIPT_DOC_ENABLED
+#define YA_SCRIPT_DOC_ENABLED 1
+#endif
+
+#if YA_SCRIPT_DOC_ENABLED
+#define YA_SCRIPT_DOC(Summary, ...) ::ya::script::ScriptDoc{Summary, {__VA_ARGS__}}
+#else
+#define YA_SCRIPT_DOC(Summary, ...) ::ya::script::ScriptDoc{}
+#endif
+
 /// The filter a restriction plugs into: `(class, member name) -> may scripts see it?`.
 using ScriptExportFilter = std::function<bool(const Class&, std::string_view)>;
 
@@ -197,12 +220,18 @@ YA_CORE_API void     setMethodResolver(type_index_t type, ScriptMethodResolver r
 /// module registers before the states it serves are created. Registering
 /// the same module and name again replaces the function.
 YA_CORE_API void registerModuleFunction(std::string module, std::string name, ScriptFunction fn,
-                                        std::vector<type_index_t> argumentTypes = {});
+                                        std::vector<type_index_t> argumentTypes = {},
+                                        ScriptDoc                 doc             = {});
 /// In registration order. Entries never move, so backends may keep pointers.
 YA_CORE_API void forEachModuleFunction(const std::function<void(const ScriptModuleFunction&)>& visit);
 
 /// The reflected class name, or empty for a type without one.
 [[nodiscard]] YA_CORE_API std::string         scriptTypeName(type_index_t type);
+
+/// A readable label for a script argument type: "any" for 0, the primitive name for a builtin,
+/// otherwise the script class name. Documentation only -- the runtime check still uses the type
+/// index itself.
+[[nodiscard]] YA_CORE_API std::string         typeLabel(type_index_t type);
 [[nodiscard]] YA_CORE_API const ScriptField*  findField(type_index_t type, std::string_view name);
 [[nodiscard]] YA_CORE_API const ScriptMethod* findMethod(type_index_t type, std::string_view name);
 /// Declared parameter type at `index`, or 0 when the method does not declare

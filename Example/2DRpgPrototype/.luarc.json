@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.4",
+  "runtime.builtin": {
+    "io": "disable",
+    "os": "disable",
+    "package": "disable",
+    "debug": "disable"
+  },
+  "workspace.library": [
+    "./Content/LuaStubs"
+  ],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": [
+    "world",
+    "render",
+    "audio",
+    "particles",
+    "physics2D",
+    "ui",
+    "log",
+    "Persist",
+    "Locale",
+    "Quests",
+    "Party",
+    "Items",
+    "Save"
+  ],
+  "diagnostics.unusedLocalExclude": [
+    "_*"
+  ]
+}

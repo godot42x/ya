@@ -805,71 +805,111 @@ void registerRuntimeScriptNatives()
 void registerGameplayScriptFunctions(GameplayScriptContext ctx)
 {
     registerRuntimeScriptNatives();
-    script::registerModuleFunction("world", "find", [ctx](ScriptArgs args) { return find(ctx, args); });
-    script::registerModuleFunction("world", "viewSize", [ctx](ScriptArgs args) { return viewSize(ctx, args); });
-    script::registerModuleFunction("world", "screenToWorld", [ctx](ScriptArgs args) { return screenToWorld(ctx, args); });
-    script::registerModuleFunction("world", "worldToScreen", [ctx](ScriptArgs args) { return worldToScreen(ctx, args); });
-    script::registerModuleFunction("world", "loadScene", [ctx](ScriptArgs args) -> ScriptValue {
-        if (args.empty() || args.size() > 3) {
-            throw ScriptError("expects loadScene(path), loadScene(path, spawnName), or loadScene(path, spawnName, actorName)");
-        }
-        if (!ctx.requestSceneTransfer) {
-            throw ScriptError("no running app");
-        }
-        ctx.requestSceneTransfer(script::scriptToString(args[0]),
-                                 args.size() > 1 ? script::scriptToString(args[1]) : std::string{},
-                                 args.size() > 2 ? script::scriptToString(args[2]) : std::string{});
-        return {};
-    });
-    script::registerModuleFunction("world", "save", [ctx](ScriptArgs args) -> ScriptValue {
-        expectArgCount(args, 1);
-        if (!ctx.saveWorld) {
-            throw ScriptError("no running app");
-        }
-        if (!ctx.saveWorld(script::scriptToString(args[0]))) {
-            throw ScriptError("world.save failed");
-        }
-        return {};
-    });
-    script::registerModuleFunction("world", "load", [ctx](ScriptArgs args) -> ScriptValue {
-        expectArgCount(args, 1);
-        if (!ctx.loadWorld) {
-            throw ScriptError("no running app");
-        }
-        if (!ctx.loadWorld(script::scriptToString(args[0]))) {
-            throw ScriptError("world.load failed");
-        }
-        return {};
-    });
-    script::registerModuleFunction("world", "saveRestored", [ctx](ScriptArgs args) -> ScriptValue {
-        expectArgCount(args, 0);
-        if (!ctx.worldRuntime) {
-            throw ScriptError("no running app");
-        }
-        IWorldScriptRuntime* runtime = ctx.worldRuntime();
-        return script::scriptMake(runtime != nullptr && runtime->saveRestored());
-    });
-    script::registerModuleFunction("world", "viewAspect", [ctx](ScriptArgs args) { return viewAspect(ctx, args); });
+    // Every module function carries its documentation here, at the registration site: the Lua stub
+    // generator reads this one table, so an annotation can never drift from the binding. Keep
+    // "params" aligned with the arguments the lambda actually reads.
+    script::registerModuleFunction("world", "find", [ctx](ScriptArgs args) { return find(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Finds an entity by name in the active scene.", "name"));
+    script::registerModuleFunction("world", "viewSize", [ctx](ScriptArgs args) { return viewSize(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Size of the presentation view in pixels."));
+    script::registerModuleFunction("world", "screenToWorld", [ctx](ScriptArgs args) { return screenToWorld(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Presentation pixel to world position.", "x", "y"));
+    script::registerModuleFunction("world", "worldToScreen", [ctx](ScriptArgs args) { return worldToScreen(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("World position to presentation pixel.", "x", "y"));
+    script::registerModuleFunction(
+        "world", "loadScene", [ctx](ScriptArgs args) -> ScriptValue {
+            if (args.empty() || args.size() > 3) {
+                throw ScriptError("expects loadScene(path), loadScene(path, spawnName), or loadScene(path, spawnName, actorName)");
+            }
+            if (!ctx.requestSceneTransfer) {
+                throw ScriptError("no running app");
+            }
+            ctx.requestSceneTransfer(script::scriptToString(args[0]),
+                                     args.size() > 1 ? script::scriptToString(args[1]) : std::string{},
+                                     args.size() > 2 ? script::scriptToString(args[2]) : std::string{});
+            return {};
+        },
+        {},
+        YA_SCRIPT_DOC("Queues a scene switch, optionally landing on a spawn marker.", "path", "spawnName", "actorName"));
+    script::registerModuleFunction(
+        "world", "save", [ctx](ScriptArgs args) -> ScriptValue {
+            expectArgCount(args, 1);
+            if (!ctx.saveWorld) {
+                throw ScriptError("no running app");
+            }
+            if (!ctx.saveWorld(script::scriptToString(args[0]))) {
+                throw ScriptError("world.save failed");
+            }
+            return {};
+        },
+        {},
+        YA_SCRIPT_DOC("Writes a save slot.", "slot"));
+    script::registerModuleFunction(
+        "world", "load", [ctx](ScriptArgs args) -> ScriptValue {
+            expectArgCount(args, 1);
+            if (!ctx.loadWorld) {
+                throw ScriptError("no running app");
+            }
+            if (!ctx.loadWorld(script::scriptToString(args[0]))) {
+                throw ScriptError("world.load failed");
+            }
+            return {};
+        },
+        {},
+        YA_SCRIPT_DOC("Reads a save slot.", "slot"));
+    script::registerModuleFunction(
+        "world", "saveRestored", [ctx](ScriptArgs args) -> ScriptValue {
+            expectArgCount(args, 0);
+            if (!ctx.worldRuntime) {
+                throw ScriptError("no running app");
+            }
+            IWorldScriptRuntime* runtime = ctx.worldRuntime();
+            return script::scriptMake(runtime != nullptr && runtime->saveRestored());
+        },
+        {},
+        YA_SCRIPT_DOC("True when the current session was resumed from a save."));
+    script::registerModuleFunction("world", "viewAspect", [ctx](ScriptArgs args) { return viewAspect(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Presentation view aspect ratio."));
     script::registerModuleFunction("world", "spawnSprite", [ctx](ScriptArgs args) { return spawnSpriteFn(ctx, args); },
-                                   {0, spriteSpawnOptionsType()});
+                                   {0, spriteSpawnOptionsType()},
+                                   YA_SCRIPT_DOC("Spawns a sprite entity.", "name", "options"));
     script::registerModuleFunction("world", "spawnText", [ctx](ScriptArgs args) { return spawnTextFn(ctx, args); },
-                                   {0, 0, 0, textSpawnOptionsType()});
+                                   {0, 0, 0, textSpawnOptionsType()},
+                                   YA_SCRIPT_DOC("Spawns a world-space text entity.", "name", "position", "text", "options"));
     script::registerModuleFunction("render", "setLook", [ctx](ScriptArgs args) { return setLookFn(ctx, args); },
-                                   {lookOptionsType()});
+                                   {lookOptionsType()},
+                                   YA_SCRIPT_DOC("Changes post-processing look options.", "options"));
     script::registerModuleFunction("audio", "play", [ctx](ScriptArgs args) { return audioPlayFn(ctx, args); },
-                                   {0, audioPlayOptionsType()});
-    script::registerModuleFunction("audio", "music", [ctx](ScriptArgs args) { return audioMusicFn(ctx, args); });
-    script::registerModuleFunction("audio", "stopMusic", [ctx](ScriptArgs args) { return audioStopMusicFn(ctx, args); });
-    script::registerModuleFunction("audio", "setBus", [ctx](ScriptArgs args) { return audioSetBusFn(ctx, args); });
-    script::registerModuleFunction("audio", "stopAll", [ctx](ScriptArgs args) { return audioStopAllFn(ctx, args); });
-    script::registerModuleFunction("particles", "burst", [ctx](ScriptArgs args) { return particlesBurstFn(ctx, args); });
-    script::registerModuleFunction("particles", "setEmitting", [ctx](ScriptArgs args) { return particlesSetEmittingFn(ctx, args); });
-    script::registerModuleFunction("physics2D", "impulse", [ctx](ScriptArgs args) { return physics2DImpulseFn(ctx, args); });
-    script::registerModuleFunction("physics2D", "teleport", [ctx](ScriptArgs args) { return physics2DTeleportFn(ctx, args); });
-    script::registerModuleFunction("physics2D", "velocity", [ctx](ScriptArgs args) { return physics2DVelocityFn(ctx, args); });
-    script::registerModuleFunction("world", "destroyEntity", [ctx](ScriptArgs args) { return destroyEntityFn(ctx, args); });
-    script::registerModuleFunction("world", "scriptOf", [ctx](ScriptArgs args) { return scriptOf(ctx, args); });
-    script::registerModuleFunction("ui", "get", [ctx](ScriptArgs args) { return uiGet(ctx, args); });
+                                   {0, audioPlayOptionsType()},
+                                   YA_SCRIPT_DOC("Plays a one-shot sound.", "path", "options"));
+    script::registerModuleFunction("audio", "music", [ctx](ScriptArgs args) { return audioMusicFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Starts (or crossfades) background music.", "path", "seconds"));
+    script::registerModuleFunction("audio", "stopMusic", [ctx](ScriptArgs args) { return audioStopMusicFn(ctx, args); },
+                                   {}, YA_SCRIPT_DOC("Stops background music."));
+    script::registerModuleFunction("audio", "setBus", [ctx](ScriptArgs args) { return audioSetBusFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Sets a mixer bus volume.", "bus", "volume"));
+    script::registerModuleFunction("audio", "stopAll", [ctx](ScriptArgs args) { return audioStopAllFn(ctx, args); },
+                                   {}, YA_SCRIPT_DOC("Stops every playing sound."));
+    script::registerModuleFunction("particles", "burst", [ctx](ScriptArgs args) { return particlesBurstFn(ctx, args); },
+                                   {}, YA_SCRIPT_DOC("Emits one burst from an emitter entity.", "entity", "count"));
+    script::registerModuleFunction("particles", "setEmitting",
+                                   [ctx](ScriptArgs args) { return particlesSetEmittingFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Turns an emitter entity on or off.", "entity", "emitting"));
+    script::registerModuleFunction("physics2D", "impulse", [ctx](ScriptArgs args) { return physics2DImpulseFn(ctx, args); },
+                                   {}, YA_SCRIPT_DOC("Applies an impulse to a body.", "entity", "x", "y"));
+    script::registerModuleFunction("physics2D", "teleport",
+                                   [ctx](ScriptArgs args) { return physics2DTeleportFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Moves a body without sweeping.", "entity", "x", "y"));
+    script::registerModuleFunction("physics2D", "velocity",
+                                   [ctx](ScriptArgs args) { return physics2DVelocityFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Reads a body's linear velocity.", "entity"));
+    script::registerModuleFunction("world", "destroyEntity",
+                                   [ctx](ScriptArgs args) { return destroyEntityFn(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("Destroys a sprite entity and its body.", "entity"));
+    script::registerModuleFunction("world", "scriptOf", [ctx](ScriptArgs args) { return scriptOf(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("The behavior script attached to an entity.", "entity", "path"));
+    script::registerModuleFunction("ui", "get", [ctx](ScriptArgs args) { return uiGet(ctx, args); }, {},
+                                   YA_SCRIPT_DOC("The script of a mounted UI entry.", "entryId"));
 }
 
 } // namespace ya

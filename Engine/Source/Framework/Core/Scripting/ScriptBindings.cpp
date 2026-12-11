@@ -581,7 +581,8 @@ uint32_t registerRefKind(ScriptRefKind kind)
     return static_cast<uint32_t>(kinds.size());
 }
 
-void registerModuleFunction(std::string module, std::string name, ScriptFunction fn, std::vector<type_index_t> argumentTypes)
+void registerModuleFunction(std::string module, std::string name, ScriptFunction fn, std::vector<type_index_t> argumentTypes,
+                            ScriptDoc doc)
 {
     auto&      functions = state().moduleFunctions;
     const auto existing  = std::ranges::find_if(functions, [&](const ScriptModuleFunction& entry) {
@@ -590,12 +591,14 @@ void registerModuleFunction(std::string module, std::string name, ScriptFunction
     if (existing != functions.end()) {
         existing->fn            = std::move(fn);
         existing->argumentTypes = std::move(argumentTypes);
+        existing->doc           = std::move(doc);
         return;
     }
     functions.push_back(ScriptModuleFunction{
         .module        = std::move(module),
         .name          = std::move(name),
         .fn            = std::move(fn),
+        .doc           = std::move(doc),
         .argumentTypes = std::move(argumentTypes),
     });
 }
@@ -829,6 +832,29 @@ void setMethodResolver(type_index_t type, ScriptMethodResolver resolver)
 std::string scriptTypeName(type_index_t type)
 {
     return exportOf(type).name;
+}
+
+std::string typeLabel(type_index_t type)
+{
+    // Documentation only: the call path still enforces the type index. A plain "any" is honest for
+    // an argument the function inspects itself.
+    if (type == 0) {
+        return "any";
+    }
+    if (type == type_index_v<bool>) {
+        return "boolean";
+    }
+    if (type == type_index_v<int64_t>) {
+        return "integer";
+    }
+    if (type == type_index_v<double> || type == type_index_v<float>) {
+        return "number";
+    }
+    if (type == type_index_v<std::string>) {
+        return "string";
+    }
+    std::string name = scriptTypeName(type);
+    return name.empty() ? "any" : name;
 }
 
 const ScriptField* findField(type_index_t type, std::string_view name)

@@ -10,7 +10,7 @@
 #   compared: suppressing them would need a hand-kept symbol list.
 # regenerate: uv run --python 3.12 python -m ya_tools.checks.check_export_contract --update
 
-# --- function (520) ---
+# --- function (521) ---
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetDependencyProducerError::AssetDependencyProducerError(ya::EAssetDependencyProducerError, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::AssetId::generate()
@@ -503,7 +503,7 @@ ya::script::isScriptExportable(Class const&, std::__1::basic_string_view<char, s
 ya::script::methodArgumentType(ya::script::ScriptMethod const&, unsigned long)
 ya::script::readField(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)
 ya::script::readField(ya::script::ScriptRef const&, ya::script::ScriptField const&)
-ya::script::registerModuleFunction(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<refl::MetaValue (std::__1::span<refl::MetaValue const, 18446744073709551615ul>)>, std::__1::vector<unsigned long long, std::__1::allocator<unsigned long long>>)
+ya::script::registerModuleFunction(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, std::__1::function<refl::MetaValue (std::__1::span<refl::MetaValue const, 18446744073709551615ul>)>, std::__1::vector<unsigned long long, std::__1::allocator<unsigned long long>>, ya::script::ScriptDoc)
 ya::script::registerRefKind(ya::script::ScriptRefKind)
 ya::script::resolve(ya::script::ScriptRef const&)
 ya::script::scriptCallbacks()
@@ -519,6 +519,7 @@ ya::script::setScriptCallbacks(ya::script::IScriptCallbacks*)
 ya::script::setScriptExportFilter(std::__1::function<bool (Class const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>)>)
 ya::script::setScriptTypeName(unsigned long long, std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>)
 ya::script::tryResolve(ya::script::ScriptRef const&)
+ya::script::typeLabel(unsigned long long)
 ya::script::writeField(ya::script::ScriptRef const&, std::__1::basic_string_view<char, std::__1::char_traits<char>>, refl::MetaValue const&)
 ya::script::writeField(ya::script::ScriptRef const&, ya::script::ScriptField const&, refl::MetaValue const&)
 ya::serializeAssetRefJson(ya::AssetRefBase const&)
