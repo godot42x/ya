@@ -6,7 +6,7 @@
 
 | 线 | 现在到哪 | 卡点 / 下一步 |
 | --- | --- | --- |
-| **A 主线找回** | 台账 844 行：covered 299 / pending 117 / skip 156 / done 98 / dropped 90 / example 72 / processed 12。117 条待办分三档：A 直接可做 0、B 需设计 40、C 被阻塞 77（托盘 59、web/wasm/WebGL2 13 等）。第 8 批余量与 `626` 索引采样已补证据并写回，见 reconcile/2026-12-11-animation-determinism.md 与 reconcile/2026-12-11-indexed-texture-sampling.md。`103`/`165` 已落地（启动窄面、着色器清单记录与离线预编译），见 reconcile/2026-12-11-startup-surface-narrowing.md 与 reconcile/2026-12-11-shader-precompile.md。GUI A 12 行与 SSR 验收 `119` 于 2026-12-11 写回，证据见 tracking/reconcile/2026-12-11-gui-a-closeout-and-ssr.md；SSR 根因（PBR 空贴图槽启用白纹理污染法线）由 `189820f40` 修复。GL 线已收尾：设备普查五类、十分钟 soak 逐类判平、像素断言成审计行、字体图集页泄漏修复 | 第 5 批已收口；第 6 批生成期烘焙暂缓（打包/Web 未规划，见 opengl-backend/glsl-bake.md）；下一批：第 7 批 GUI 契约，之后脚本 `280`、托盘/网络最后 |
+| **A 主线找回** | 台账 844 行：covered 300 / pending 116 / skip 156 / done 98 / dropped 90 / example 72 / processed 12。116 条待办分三档：A 直接可做 0、B 需设计 40、C 被阻塞 76（托盘 59、web/wasm/WebGL2 13 等）。第 8 批余量与 `626` 索引采样已补证据并写回，见 reconcile/2026-12-11-animation-determinism.md 与 reconcile/2026-12-11-indexed-texture-sampling.md。`103`/`165` 已落地（启动窄面、着色器清单记录与离线预编译），`809` 已落地（sidecar 统一走 VFS 门），见 reconcile/2026-12-11-startup-surface-narrowing.md 与 reconcile/2026-12-11-shader-precompile.md。GUI A 12 行与 SSR 验收 `119` 于 2026-12-11 写回，证据见 tracking/reconcile/2026-12-11-gui-a-closeout-and-ssr.md；SSR 根因（PBR 空贴图槽启用白纹理污染法线）由 `189820f40` 修复。GL 线已收尾：设备普查五类、十分钟 soak 逐类判平、像素断言成审计行、字体图集页泄漏修复 | 第 5 批已收口；第 6 批生成期烘焙暂缓（打包/Web 未规划，见 opengl-backend/glsl-bake.md）。基础 Wave 0 进行中：`809` 已 covered；接着 `550`→`714` 核心骨架、`616` texture page、`400`→`402`→`403` ASTC、`748`/`767` 现状核对。脚本与托盘提前到基础之后、GUI/打包/网络之前；GUI 最后 |
 | **B 支持面对账** | 93 条判完：lost 48 / moved 41 / 不适用 4。4 个整栈今天完全不存在且没有「决定不做」记录：托盘 9、网络 7、HTTP 3、能力位 1 | 按能力 join 台账，再给 4 个整栈定性 |
 | **C 双端验收证据** | 基线机制已收口，矩阵重拍后 **0 个结构级**：identical **3**（ShadowCornerProbe / SurfaceSidedness / SurfaceState）/ numeric **6**（peak ≤ 1、px>8 = 0，含 `AssetClosure` 与 `HelloMaterial`）/ 单像素离群 **2**（ShadowCascadeHigh/Farther，peak 186 但 1–2 px，既有项）。`AssetClosure` 从 137584 像素降到 `px>8=0 peak=1`，真因是 GL 渲染目标丢 mip 层级 | 保持；新截图判据按新配方 |
 
@@ -21,16 +21,17 @@
 | 第 5b 批（已完成） | `781` 每模型参数 arena + `779` 设备级验收（同一笔车道）：一材质一 UBO 改成一 arena + 动态偏移。BindingProbe 双端 REPEAT/CROSS `exact=1.000000 max=0`；`DynamicUniformOffsetTest` 两端都读出红/蓝两色 | 交付与判据在同一次双端对照里闭合 |
 | 第 5c 批（已完成） | GUI A 档 11 条全部落地并写回 covered；证据 35 条逐槽位 + 7 条状态用例 + 窗口组 78/78（`--fail-on-skip`），见 reconcile/2026-12-11-gui-a-closeout-and-ssr.md | 无 |
 | 第 6 批（暂缓） | 生成期烘焙 `575`/`584` 与依赖它们的 C 类 | 打包与 Web/手游兼容尚未规划；纯运行时继续由 Slang 现译 GLSL（已落地），方案备查见 opengl-backend/glsl-bake.md |
-| 第 7 批 | GUI 契约：`209`/`211`/`212` 布局默认、`283`/`286` undo 所有权、`503` popup 边、`682` 清屏范围、`788`/`790`/`821` chrome 与文档反射 | 与第 4 批的 `473` 家族同一条派发/生命周期主线 |
+| 基础 Wave（进行中） | `809` 已 covered；`550`→`714` 核心骨架、`616` texture page、`400`→`402`→`403` ASTC、`748`/`767` 现状核对、档位表 pass 集合 | 用户 2026-12-11 决定先打基础；脚本与托盘随后，GUI/打包/网络最后 |
+| 第 7 批（延后到最后） | GUI 契约：`209`/`211`/`212` 布局默认、`283`/`286` undo 所有权、`503` popup 边、`682` 清屏范围、`788`/`790`/`821` chrome 与文档反射 | 与第 4 批的 `473` 家族同一条派发/生命周期主线 |
 | 第 8 批（已完成） | 资源确定性：`456`/`726`/`565`/`805` 此前已 covered；`493`（授权 clip 跨重建保持）与 `498`（固定帧成为播放模式）在 main 上验证成立，补两条可判红用例后写回。证据：`ReexpandPreservesTheAuthoredAnimatorClip`、`AuthoredFixedFrameAndTheAutomationPinAgree`、`PinConvertsThroughTheClipTickRate`，变异自检各红一次 | 无 |
-| 第 9 批 | 脚本线 `280`（反射驱动的脚本 API 与 Lua stub），解锁其余 17 条 | 最长的一条依赖树，放最后 |
+| 第 9 批（基础之后、GUI 之前） | 脚本线 `280`（反射驱动的脚本 API 与 Lua stub），解锁其余 17 条 | 用户 2026-12-11 决定可先做，不再押到最后 |
 
-整栈处置（2026-12-03 定）：**网络（含 HTTP）与托盘都不 drop，排最低优先级、不排期**；能力位不再单独立项，改为并入第 3 批的「tier → capability 表 + 选择入口」，理由见下。
+整栈处置（2026-12-03 定，2026-12-11 调整）：**网络（含 HTTP）与托盘都不 drop；托盘提前到基础 Wave 之后，网络仍最低优先级、不排期**；能力位不再单独立项，改为并入第 3 批的「tier → capability 表 + 选择入口」，理由见下。
 
 不排期的线（保留在台账，不 drop）：
 
 - **网络（含 HTTP）**：**改判为找回线**（2026-12-09）。基线分支上有 `Engine/Source/Framework/Network/`：`IConnection`、`NetEndpoint`、`NetBackends`、`TcpAsioConnection`、`NetFactoryNone`，GUI Host 另有 `IHttpClient`（Cocoa + fallback）。2026-11-30 的移植尝试只以未跟踪文件存在于 `ya-wt-texture`，现已保全到分支 `preserve/network-seam-20261130`（未并入 main、未构建）。开工前须先审这份移植再决定收哪一版。
-- **macOS 托盘**：编辑器体验项，成本可控但不影响渲染与找回，等前四批走完再谈。
+- **macOS 托盘**：编辑器体验项；2026-12-11 决定提前到基础 Wave 之后，与脚本一起排在 GUI/打包/网络之前。
 
 ## 支线状态
 
