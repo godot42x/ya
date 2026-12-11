@@ -9,6 +9,11 @@
 # pass and print; a NEW failure, an expired entry, or a listed row that has turned green is
 # refused. That is the difference between a gate and a wall of permanent reds.
 #
+# Added C/C++ files are also held to the repository's clang-format style: sources,
+# headers, inline fragments and module interfaces. A new file is the one place a
+# whole-file format cannot hide unrelated churn; existing files keep the style they
+# have, so the check looks only at the staged ADDED blobs.
+#
 # Cost: the static stage (23 rows, 8-way parallel), measured at ~5s on this machine. Test
 # suites and audits (--stage all) belong to ./ya ci, not here.
 set -e
@@ -18,4 +23,7 @@ if ! command -v uv >/dev/null 2>&1; then
     echo "lint gate: install it and retry, or use --no-verify knowing this gate did not run." >&2
     exit 1
 fi
+# Format gate first: it is milliseconds, and its fix is local to the new files.
+uv run --project "$root" --no-sync --no-python-downloads python \
+    -m ya_tools.checks.check_new_cxx_format
 exec uv run --project "$root" --no-sync --no-python-downloads python -m ya_cli lint --gate
