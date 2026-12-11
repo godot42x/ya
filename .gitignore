@@ -77,3 +77,8 @@ ya-ui-document-store-test-*/
 ya-editor-layout-test-*/
 ya-editor-gameui-authoring-test-*/
 *:*
+
+# Personal instruction files. The local ledger index lives here and never enters
+# a commit; CLAUDE.local.md imports AGENTS.local.md so Claude Code reads it.
+CLAUDE.local.md
+AGENTS.local.md
