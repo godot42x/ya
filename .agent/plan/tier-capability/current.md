@@ -27,17 +27,24 @@
 
 | 项 | 为什么没做 |
 | --- | --- |
-| 档位表补 pass 集合字段 | 没有前置阻塞，可以直接从 GL 的实际行为读出 compatible 侧答案 |
 | 档位表补 shader 变体字段 | 已由索引采样收口回答：两端的 Slang 都在运行时按 define 编译，define 进入模块身份与缓存键，profile 不需要生成期变体。ESSL/WebGL2 通道仍缺，但不再是这条的阻塞 |
 | web 档位接入这张表 | `--ya_capability=gles3` 目前只是 configure 参数，C++ 无人读取；等 wasm 档位真正落地时作为一行加入 |
 | 材质池方案 B（`MAX_CAP` 变能力位）、C（frame-local 紧凑槽位）、D（全局材质表） | 评估已写，B/C 与档位表一并设计更合适 |
 | `ya-render-2d` 改名（`render-ui` 等） | 用户 2026-12-04 决定：只作 proposal，收益不大，等空闲再做 |
 | `TextureTableBatch` 下沉共享层 | 与改名同源，一起等 |
 
+## 结案（派生，不加字段）
+
+**档位表的 pass 集合**不再加一个独立字段（2026-12-12）：表已经用 `pipeline` 指名 pass 家族
+（frontier → Deferred，compatible → Forward），`deviceCanRunPipeline()` 回答「这个设备能不能跑
+该家族」（deferred 需要 compute + SSBO，forward 两者都不需要），`renderTierRefusal()` 回答
+「档位自身的前置是否成立」。再维护一份 pass 名单是第二权威，会与 pipeline 实现漂移；现有
+`RenderProfileTest.EachTierNamesItsPipeline` 与 `ADeviceWithoutComputeOrSsboCannotRunTheDeferredTier`
+就是这条派生答案的门禁。compatible 侧的结论保持为：forward only、无 deferred、无 compute 光。
+
 ## 下一步候选（按建议顺序）
 
-1. **档位表的 pass 集合字段**：把 `frontier` / `compatible` 各跑哪些 pass 写成表。这件事与采样变体无关，
-   compatible 侧的答案今天就能从 GL 的实际行为读出（forward only、无 deferred、无 compute 光）。
+1. 脚本与托盘应用（用户 2026-12-11：先于 GUI/打包/网络）。
 2. **台账剩余 183 行 pending 的下一批**：上一批（第 4 批工具链）三行全结案，可以再挑一批低耦合的。
 3. **636 / 647 / 648** 三条留 pending 的：分别卡在“改布局要配截图”、“落点类型定义”、“音频 loop 定性”。
 
